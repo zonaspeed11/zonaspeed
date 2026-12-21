@@ -388,13 +388,22 @@
     <script>
         // Los nombres y rutas siguen la organización de las imágenes en assets/.
         const categoryDefinitions = [
-            { name: 'Velocidad', folder: 'velocidad', count: 22 },
+            {
+                name: 'Velocidad',
+                folder: 'velocidad',
+                count: 22,
+                names: {
+                    2: 'ASICS METASPEED SP Tokyo',
+                    4: 'New Balance SD100',
+                    14: 'adidas Adizero Prime SP4'
+                }
+            },
             { name: 'Salto', folder: 'salto', count: 4 },
             { name: 'Fondo', folder: 'fondo', count: 12 },
             { name: 'Lanzamiento', folder: 'lanzamiento', count: 19 },
-            { name: 'Jabalinas', folder: 'jabalinas', count: 4 },
-            { name: 'Cronómetros', folder: 'cronometros', count: 4 },
-            { name: 'Balas', folder: 'balas', count: 4 }
+            { name: 'Jabalinas', folder: 'jabalinas', count: 4, productName: 'Jabalinas' },
+            { name: 'Cronómetros', folder: 'cronometros', count: 4, productName: 'Cronómetros' },
+            { name: 'Balas', folder: 'balas', count: 4, productName: 'Balas' }
         ];
 
         let nextProductId = 1;
@@ -403,7 +412,7 @@
                 const imageNumber = String(index + 1).padStart(2, '0');
                 return {
                     id: nextProductId++,
-                    name: `${category.name} ${imageNumber}`,
+                    name: category.names?.[index + 1] || category.productName || `${category.name} ${imageNumber}`,
                     category: category.name,
                     subtitle: `Equipamiento de ${category.name}`,
                     image: `assets/${category.folder}/${category.folder}-${imageNumber}.png`
