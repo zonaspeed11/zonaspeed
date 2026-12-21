@@ -159,6 +159,12 @@
                     <img src="assets/logo.png" alt="Zona Speed">
                 </div>
 
+                <button id="install-app-header" type="button" onclick="installApp()" aria-label="Instalar app" title="Instalar app" class="absolute right-[56px] top-3 p-2 rounded-xl bg-zs-card text-zs-blue hover:bg-zs-card transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v12m0 0l-4-4m4 4l4-4M5 17v3h14v-3"/>
+                    </svg>
+                </button>
+
                 <!-- Icono Carrito con badge -->
                 <button onclick="switchTab('compras')" aria-label="Carrito" class="relative p-2 rounded-xl hover:bg-zs-card text-gray-200 transition">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -762,12 +768,21 @@
         window.addEventListener('beforeinstallprompt', event => {
             event.preventDefault();
             deferredInstallPrompt = event;
+            updateInstallButtons();
         });
 
         window.addEventListener('appinstalled', () => {
             deferredInstallPrompt = null;
+            updateInstallButtons();
             showToast('Zona Speed quedó instalada');
         });
+
+        function updateInstallButtons() {
+            const isInstalled = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+            ['install-app', 'install-app-header'].forEach(id => {
+                document.getElementById(id).classList.toggle('hidden', isInstalled);
+            });
+        }
 
         async function installApp() {
             if (!deferredInstallPrompt) {
@@ -845,6 +860,7 @@
 
         // Inicialización
         window.addEventListener('load', function () {
+            updateInstallButtons();
             renderCategories();
             renderCatalog();
             renderCart();
