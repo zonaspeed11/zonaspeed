@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'zona-speed-v3';
+const CACHE_VERSION = 'zona-speed-v4';
 const APP_CACHE = `${CACHE_VERSION}-app`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 const APP_FILES = [
