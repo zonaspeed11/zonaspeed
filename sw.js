@@ -1,10 +1,10 @@
-const CACHE_VERSION = 'zona-speed-v4';
+const CACHE_VERSION = 'zona-speed-v5';
 const APP_CACHE = `${CACHE_VERSION}-app`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
+const EXTERNAL_CACHE = `${CACHE_VERSION}-external`;
 const APP_FILES = [
   './',
   './index.html',
-  './app.css',
   './manifest.json',
   './assets/logo.png',
   './assets/icons/icon-192.png',
@@ -18,11 +18,22 @@ const APP_FILES = [
   './assets/balas/balas-01.png'
 ];
 const MAX_CACHED_IMAGES = 80;
+const TAILWIND_CDN = 'https://cdn.tailwindcss.com/';
 
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(APP_CACHE)
       .then(cache => cache.addAll(APP_FILES))
+      .then(() => caches.open(EXTERNAL_CACHE))
+      .then(cache => fetch(new Request(TAILWIND_CDN, { mode: 'no-cors' }))
+        .then(response => {
+          if (response.ok || response.type === 'opaque') {
+            return cache.put(TAILWIND_CDN, response);
+          }
+        })
+        .catch(error => {
+          console.warn('Tailwind CDN no disponible para caché offline durante la instalación.', error);
+        }))
       .then(() => self.skipWaiting())
   );
 });
@@ -34,7 +45,8 @@ self.addEventListener('activate', event => {
         keys
           .filter(key => key.startsWith('zona-speed-') && ![
             APP_CACHE,
-            IMAGE_CACHE
+            IMAGE_CACHE,
+            EXTERNAL_CACHE
           ].includes(key))
           .map(key => caches.delete(key))
       ))
@@ -64,6 +76,24 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) {
+    if (url.hostname === 'cdn.tailwindcss.com') {
+      event.respondWith(
+        fetch(request)
+          .then(async response => {
+            if (response.ok || response.type === 'opaque') {
+              const cache = await caches.open(EXTERNAL_CACHE);
+              await cache.put(TAILWIND_CDN, response.clone());
+            }
+            return response;
+          })
+          .catch(async error => {
+            const cached = await caches.open(EXTERNAL_CACHE);
+            const response = await cached.match(TAILWIND_CDN);
+            if (response) return response;
+            throw error;
+          })
+      );
+    }
     return;
   }
 
