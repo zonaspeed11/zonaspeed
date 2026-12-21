@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="Zona Speed">
     <link rel="manifest" href="./manifest.json">
     <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-    <link rel="icon" type="image/png" href="assets/logo.png">
+    <link rel="icon" type="image/png" href="assets/logo-header.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -73,26 +73,17 @@
             background: #000;
         }
         .logo-crop img {
-            position: absolute;
-            max-width: none;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
         }
         .main-logo {
             width: 132px;
             height: 44px;
         }
-        .main-logo img {
-            width: 90px;
-            left: 21px;
-            top: -75px;
-        }
         .drawer-logo {
             width: 104px;
             height: 36px;
-        }
-        .drawer-logo img {
-            width: 73px;
-            left: 15px;
-            top: -58px;
         }
         #drawer.drawer-open {
             transform: translateX(0);
@@ -116,7 +107,7 @@
             <div>
                 <div class="flex items-center justify-between mb-8">
                     <div class="logo-crop drawer-logo rounded-lg" aria-label="Zona Speed">
-                        <img src="assets/logo.png" alt="Zona Speed">
+                        <img src="assets/logo-header.png" alt="Zona Speed">
                     </div>
                     <button onclick="toggleDrawer()" class="p-2 rounded-full bg-zs-card text-gray-300 hover:text-white">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -156,13 +147,11 @@
                 </button>
 
                 <div class="logo-crop main-logo rounded-lg cursor-pointer" onclick="switchTab('inicio')" aria-label="Ir al inicio">
-                    <img src="assets/logo.png" alt="Zona Speed">
+                    <img src="assets/logo-header.png" alt="Zona Speed">
                 </div>
 
-                <button id="install-app-header" type="button" onclick="installApp()" aria-label="Instalar app" title="Instalar app" class="absolute right-[56px] top-3 p-2 rounded-xl bg-zs-card text-zs-blue hover:bg-zs-card transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v12m0 0l-4-4m4 4l4-4M5 17v3h14v-3"/>
-                    </svg>
+                <button id="install-app-header" type="button" onclick="installApp()" aria-label="Instalar app" title="Instalar app" class="absolute right-[52px] top-3 px-2 py-2 rounded-lg border border-zs-blue/50 bg-zs-blue/10 text-zs-blue text-[10px] font-bold hover:bg-zs-blue/20 transition">
+                    Instalar
                 </button>
 
                 <!-- Icono Carrito con badge -->
@@ -528,8 +517,8 @@
                     </div>
                     <div class="flex items-center justify-between mt-3 pt-2 border-t border-zs-border/60">
                         <span class="text-[11px] font-medium text-gray-400">Disponible</span>
-                        <button onclick="addToCart(${product.id})" class="text-[11px] font-bold text-zs-blue hover:text-blue-400 active:scale-95 transition">
-                            Comprar
+                        <button onclick="orderProduct(${product.id})" class="text-[11px] font-bold text-zs-blue hover:text-blue-400 active:scale-95 transition">
+                            Pedir
                         </button>
                     </div>
                 </article>
@@ -730,6 +719,21 @@
         function openWhatsApp(message = '') {
             const text = message ? `?text=${encodeURIComponent(message)}` : '';
             window.open(`https://wa.me/${whatsappPhone}${text}`, '_blank', 'noopener,noreferrer');
+        }
+
+        function orderProduct(productId) {
+            const product = products.find(item => item.id === productId);
+            if (!product) return;
+            const message = [
+                'Hola, quiero consultar este producto de Zona Speed:',
+                '',
+                `- ${product.name}`,
+                `- Categoría: ${product.category}`,
+                '',
+                'Por favor, confirmen disponibilidad, precio y opciones de pago y envío.'
+            ].join('\n');
+            openWhatsApp(message);
+            showToast('Abriendo WhatsApp');
         }
 
         function switchTab(tab) {
