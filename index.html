@@ -3,42 +3,17 @@
 <html lang="es" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Zona Speed - Spikes de Atletismo</title>
     <!-- Meta tags para PWA -->
     <meta name="theme-color" content="#0a0a0c">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Zona Speed">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
     <link rel="icon" type="image/png" href="assets/logo.png">
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Fuente Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <!-- Configuración de Tailwind -->
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                    },
-                    colors: {
-                        zs: {
-                            bg: '#0a0a0c',
-                            surface: '#121216',
-                            card: '#18181f',
-                            border: '#262630',
-                            blue: '#1e50ff',
-                            red: '#e62020',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    <link rel="stylesheet" href="./app.css">
     <style>
         /* Estilos base y scrollbar oculto para una experiencia móvil nativa */
         body {
@@ -94,6 +69,9 @@
             left: 15px;
             top: -58px;
         }
+        #drawer.drawer-open {
+            transform: translateX(0);
+        }
     </style>
 </head>
 <body class="flex justify-center min-h-screen bg-[#050507]">
@@ -108,7 +86,7 @@
         </div>
 
         <!-- Menú lateral (Drawer) -->
-        <div id="drawer-overlay" class="fixed inset-0 bg-black/70 z-40 hidden backdrop-blur-sm" onclick="toggleDrawer()"></div>
+        <div id="drawer-overlay" class="fixed inset-0 bg-black/70 z-40 hidden backdrop-blur-sm" onclick="toggleDrawer()" aria-hidden="true"></div>
         <aside id="drawer" class="fixed top-0 left-1/2 -translate-x-[calc(50%+100%)] sm:-translate-x-[215px] w-72 max-w-[80vw] h-full bg-zs-surface border-r border-zs-border z-50 p-6 flex flex-col justify-between transition-transform duration-300 hidden">
             <div>
                 <div class="flex items-center justify-between mb-8">
@@ -135,6 +113,9 @@
                 </nav>
             </div>
             <div class="text-xs text-gray-500 border-t border-zs-border pt-4">
+                <button id="install-app" type="button" onclick="installApp()" class="w-full mb-4 px-4 py-3 rounded-xl bg-zs-blue text-white text-sm font-bold">
+                    Instalar Zona Speed
+                </button>
                 Zona Speed App v1.0<br>Atletismo de Alto Rendimiento
             </div>
         </aside>
@@ -298,7 +279,7 @@
                         </div>
                         <div>
                             <p class="text-sm font-semibold">Historial de Compras</p>
-                            <p id="history-preview" class="text-[11px] text-gray-400">Spikes ZS Pro Sprint - Entregado</p>
+                            <p id="history-preview" class="text-[11px] text-gray-400">Aún no tienes pedidos</p>
                         </div>
                     </div>
                     <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
@@ -416,14 +397,66 @@
             activeTab: 'inicio',
             selectedCategory: 'Todas',
             searchQuery: '',
-            cart: [], // { productId, qty }
-            favorites: [1], // IDs favoritos por defecto
-            ordersCount: 4,
-            points: 350,
-            history: [
-                { name: 'Spikes ZS Pro Sprint', status: 'Entregado', date: '10 Dic 2026' }
-            ]
+            cart: [],
+            favorites: [],
+            ordersCount: 0,
+            points: 0,
+            history: []
         };
+
+        const stateStorageKey = 'zona-speed-app-state-v1';
+
+        function loadSavedState() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(stateStorageKey) || '{}');
+                if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+
+                const productIds = new Set(products.map(product => product.id));
+                const cart = Array.isArray(saved.cart)
+                    ? saved.cart
+                        .filter(item => item && productIds.has(item.productId) && Number.isSafeInteger(item.qty) && item.qty > 0)
+                        .map(item => ({ productId: item.productId, qty: item.qty }))
+                    : [];
+                const favorites = Array.isArray(saved.favorites)
+                    ? [...new Set(saved.favorites.filter(id => productIds.has(id)))]
+                    : [];
+                const history = Array.isArray(saved.history)
+                    ? saved.history
+                        .filter(item => item && typeof item.name === 'string' && typeof item.status === 'string' && typeof item.date === 'string')
+                        .slice(0, 50)
+                    : [];
+
+                return {
+                    selectedCategory: categories.includes(saved.selectedCategory) ? saved.selectedCategory : 'Todas',
+                    cart,
+                    favorites,
+                    ordersCount: Number.isSafeInteger(saved.ordersCount) && saved.ordersCount >= 0 ? saved.ordersCount : 0,
+                    points: Number.isSafeInteger(saved.points) && saved.points >= 0 ? saved.points : 0,
+                    history
+                };
+            } catch (error) {
+                console.error('No se pudo recuperar el estado guardado de Zona Speed.', error);
+                return {};
+            }
+        }
+
+        Object.assign(state, loadSavedState());
+
+        function saveState() {
+            try {
+                localStorage.setItem(stateStorageKey, JSON.stringify({
+                    selectedCategory: state.selectedCategory,
+                    cart: state.cart,
+                    favorites: state.favorites,
+                    ordersCount: state.ordersCount,
+                    points: state.points,
+                    history: state.history.slice(0, 50)
+                }));
+            } catch (error) {
+                console.error('No se pudo guardar el estado de Zona Speed en este dispositivo.', error);
+                showToast('No se pudieron guardar los cambios en este dispositivo');
+            }
+        }
 
         // Renderiza las pills de categorías
         function renderCategories() {
@@ -536,7 +569,7 @@
             container.innerHTML = state.cart.map(item => {
                 const product = products.find(p => p.id === item.productId);
                 return `
-                    <div class="flex items-center gap-3 p-3 rounded-2xl bg-zs-card border border-zs-border">
+                    <div class="cart-item flex items-center gap-3 p-3 rounded-2xl bg-zs-card border border-zs-border">
                         <div class="w-20 h-16 bg-zs-surface rounded-xl flex items-center justify-center p-1 shrink-0">
                             <img src="${product.image}" alt="" class="w-full h-full object-contain rounded-lg bg-white" loading="lazy" decoding="async">
                         </div>
@@ -568,12 +601,16 @@
             if (historyPreview && state.history.length > 0) {
                 const latest = state.history[0];
                 historyPreview.textContent = `${latest.name} - ${latest.status}`;
+            } else if (historyPreview) {
+                historyPreview.textContent = 'Aún no tienes pedidos';
             }
         }
 
         // Acciones interactivas
         function selectCategory(cat) {
+            if (!categories.includes(cat)) return;
             state.selectedCategory = cat;
+            saveState();
             renderCategories();
             renderCatalog();
         }
@@ -582,6 +619,8 @@
             state.selectedCategory = 'Todas';
             state.searchQuery = '';
             document.getElementById('home-search-input').value = '';
+            document.getElementById('search-tab-input').value = '';
+            saveState();
             renderCategories();
             renderCatalog();
         }
@@ -600,6 +639,7 @@
         }
 
         function toggleFavorite(id) {
+            if (!products.some(product => product.id === id)) return;
             const idx = state.favorites.indexOf(id);
             if (idx > -1) {
                 state.favorites.splice(idx, 1);
@@ -608,18 +648,21 @@
                 state.favorites.push(id);
                 showToast('Añadido a favoritos');
             }
+            saveState();
             renderCatalog();
             renderSearchTab();
             renderProfileStats();
         }
 
         function addToCart(productId) {
+            if (!products.some(product => product.id === productId)) return;
             const existing = state.cart.find(i => i.productId === productId);
             if (existing) {
                 existing.qty += 1;
             } else {
                 state.cart.push({ productId, qty: 1 });
             }
+            saveState();
             renderCart();
             showToast('Spikes añadidos al carrito');
         }
@@ -631,26 +674,23 @@
             if (state.cart[idx].qty <= 0) {
                 state.cart.splice(idx, 1);
             }
+            saveState();
             renderCart();
         }
 
         function checkout() {
             if (state.cart.length === 0) return;
-            state.cart.forEach(item => {
+            const orderLines = state.cart.map(item => {
                 const product = products.find(p => p.id === item.productId);
-                state.history.unshift({
-                    name: `${product.name} (x${item.qty})`,
-                    status: 'En preparación',
-                    date: 'Hoy'
-                });
-            });
-            state.ordersCount += 1;
-            state.points += 50;
-            state.cart = [];
-            renderCart();
-            renderProfileStats();
-            showToast('¡Compra realizada! +50 puntos ZS');
-            setTimeout(() => switchTab('perfil'), 900);
+                return `- ${product.name} (cantidad: ${item.qty})`;
+            }).join('\n');
+            const subject = encodeURIComponent('Consulta de pedido - Zona Speed');
+            const body = encodeURIComponent(
+                `Hola, quiero consultar disponibilidad y precio de estos productos:\n\n${orderLines}\n\n` +
+                'Por favor, indíquenme tallas disponibles, precio y opciones de pago y envío.'
+            );
+            window.location.href = `mailto:zonaspeed4@gmail.com?subject=${subject}&body=${body}`;
+            showToast('Completa y envía el correo para solicitar tu pedido');
         }
 
         function switchTab(tab) {
@@ -676,10 +716,46 @@
         function toggleDrawer() {
             const overlay = document.getElementById('drawer-overlay');
             const drawer = document.getElementById('drawer');
-            const isHidden = drawer.classList.contains('hidden');
-            overlay.classList.toggle('hidden', !isHidden);
-            drawer.classList.toggle('hidden', !isHidden);
+            const isOpening = drawer.classList.contains('hidden');
+            overlay.classList.toggle('hidden', !isOpening);
+            drawer.classList.toggle('hidden', !isOpening);
+            drawer.classList.toggle('drawer-open', isOpening);
+            overlay.setAttribute('aria-hidden', String(!isOpening));
+            document.body.style.overflow = isOpening ? 'hidden' : '';
         }
+
+        let deferredInstallPrompt = null;
+
+        window.addEventListener('beforeinstallprompt', event => {
+            event.preventDefault();
+            deferredInstallPrompt = event;
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            showToast('Zona Speed quedó instalada');
+        });
+
+        async function installApp() {
+            if (!deferredInstallPrompt) {
+                showToast('Abre el menú del navegador y elige “Instalar app” o “Añadir a pantalla de inicio”');
+                return;
+            }
+
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            if (choice.outcome === 'accepted') showToast('Instalación iniciada');
+        }
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !document.getElementById('drawer').classList.contains('hidden')) {
+                toggleDrawer();
+            }
+            if (event.key === 'Escape' && !document.getElementById('info-modal').classList.contains('hidden')) {
+                closeModal();
+            }
+        });
 
         function openFavoritesModal() {
             const modal = document.getElementById('info-modal');
@@ -708,14 +784,14 @@
             const modal = document.getElementById('info-modal');
             document.getElementById('modal-title').textContent = 'Historial de Compras';
             const body = document.getElementById('modal-body');
-            body.innerHTML = state.history.map(h => `
+            body.innerHTML = state.history.length ? state.history.map(h => `
                 <div class="flex items-center justify-between p-3 rounded-xl bg-zs-surface border border-zs-border">
                     <div>
                         <p class="text-xs font-bold text-white">${h.name}</p>
                         <p class="text-[11px] text-gray-400">${h.date} • ${h.status}</p>
                     </div>
                 </div>
-            `).join('');
+            `).join('') : `<p class="text-xs text-gray-400 text-center py-6">Aún no tienes compras registradas.</p>`;
             modal.classList.remove('hidden');
         }
 
@@ -735,12 +811,19 @@
         }
 
         // Inicialización
-        window.onload = function () {
+        window.addEventListener('load', function () {
             renderCategories();
             renderCatalog();
             renderCart();
             renderProfileStats();
-        };
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js')
+                    .catch(error => {
+                        console.error('No se pudo activar el modo instalable/offline.', error);
+                        showToast('No se pudo activar el modo sin conexión');
+                    });
+            }
+        });
     </script>
 </body>
 </html>
