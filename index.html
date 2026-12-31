@@ -359,6 +359,16 @@
             </div>
         </div>
 
+        <div id="product-image-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/90 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="product-image-title" onclick="if (event.target === this) closeProductImage()">
+            <div class="relative w-full max-w-2xl">
+                <button type="button" onclick="closeProductImage()" aria-label="Cerrar imagen ampliada" class="absolute -top-12 right-0 p-2 rounded-full bg-zs-card text-white border border-zs-border">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+                <img id="product-image-large" src="" alt="" class="w-full max-h-[78vh] object-contain rounded-2xl bg-white">
+                <p id="product-image-title" class="mt-3 text-center text-sm font-bold text-white"></p>
+            </div>
+        </div>
+
         <!-- ==================== BARRA DE NAVEGACIÓN INFERIOR FIJA ==================== -->
         <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-zs-surface/95 backdrop-blur-lg border-t border-zs-border px-2 py-2 flex items-center justify-around z-40">
             <button onclick="switchTab('inicio')" data-tab="inicio" class="nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-zs-blue transition">
@@ -391,7 +401,10 @@
             {
                 name: 'Velocidad',
                 folder: 'velocidad',
-                count: 22,
+                count: 32,
+                idStart: 1,
+                legacyCount: 22,
+                newProductsStart: 70,
                 names: {
                     1: 'Maxfly 2 Amarillas',
                     2: 'ASICS METASPEED SP Tokyo', 
@@ -420,6 +433,7 @@
                 name: 'Salto',
                 folder: 'salto',
                 count: 4,
+                idStart: 23,
                 names: {
                     1: 'Triple Jump Elite 3',
                     2: 'Zoom Rival Jump',
@@ -429,19 +443,20 @@
             },
                         
             
-            { name: 'Fondo', folder: 'fondo', count: 12 },
-            { name: 'Lanzamiento', folder: 'lanzamiento', count: 19 },
-            { name: 'Jabalinas', folder: 'jabalinas', count: 4, productName: 'Jabalinas' },
-            { name: 'Cronómetros', folder: 'cronometros', count: 4, productName: 'Cronómetros' },
-            { name: 'Balas', folder: 'balas', count: 4, productName: 'Balas' }
+            { name: 'Fondo', folder: 'fondo', count: 16, idStart: 27, legacyCount: 12, newProductsStart: 80 },
+            { name: 'Lanzamiento', folder: 'lanzamiento', count: 20, idStart: 39, legacyCount: 19, newProductsStart: 84 },
+            { name: 'Jabalinas', folder: 'jabalinas', count: 4, idStart: 58, productName: 'Jabalinas' },
+            { name: 'Cronómetros', folder: 'cronometros', count: 4, idStart: 62, productName: 'Cronómetros' },
+            { name: 'Balas', folder: 'balas', count: 4, idStart: 66, productName: 'Balas' }
         ];
 
-        let nextProductId = 1;
         const products = categoryDefinitions.flatMap(category =>
             Array.from({ length: category.count }, (_, index) => {
                 const imageNumber = String(index + 1).padStart(2, '0');
                 return {
-                    id: nextProductId++,
+                    id: index < (category.legacyCount ?? category.count)
+                        ? category.idStart + index
+                        : category.newProductsStart + index - category.legacyCount,
                     name: category.names?.[index + 1] || category.productName || `${category.name} ${imageNumber}`,
                     category: category.name,
                     subtitle: `Equipamiento de ${category.name}`,
@@ -543,9 +558,9 @@
             return `
                 <article class="bg-zs-card border border-zs-border rounded-2xl p-3 flex flex-col justify-between hover:border-zs-blue/50 transition">
                     <div>
-                        <div class="relative bg-zs-surface rounded-xl p-2 mb-2.5 flex items-center justify-center">
+                        <button type="button" onclick="openProductImage(${product.id})" aria-label="Ampliar imagen de ${product.name}" class="relative w-full bg-zs-surface rounded-xl p-2 mb-2.5 flex items-center justify-center cursor-zoom-in">
                             <img src="${product.image}" alt="${product.name}" class="w-full h-32 object-contain rounded-lg bg-white" loading="lazy" decoding="async">
-                        </div>
+                        </button>
                         <div class="flex items-start justify-between gap-1">
                             <h3 class="text-xs font-bold text-white leading-snug line-clamp-1">${product.name}</h3>
                             <button onclick="toggleFavorite(${product.id})" aria-label="Favorito" class="shrink-0 text-sm transition active:scale-125 ${isFav ? 'text-zs-red' : 'text-gray-500 hover:text-gray-300'}">
@@ -554,11 +569,16 @@
                         </div>
                         <p class="text-[11px] text-gray-400 mt-0.5">${product.subtitle}</p>
                     </div>
-                    <div class="flex items-center justify-between mt-3 pt-2 border-t border-zs-border/60">
+                    <div class="mt-3 pt-2 border-t border-zs-border/60">
                         <span class="text-[11px] font-medium text-gray-400">Disponible</span>
-                        <button onclick="orderProduct(${product.id})" class="text-[11px] font-bold text-zs-blue hover:text-blue-400 active:scale-95 transition">
+                        <div class="flex items-center justify-between gap-1 mt-2">
+                            <button onclick="addToCart(${product.id})" class="px-2 py-1.5 rounded-lg bg-zs-blue text-[10px] font-bold text-white hover:bg-blue-600 active:scale-95 transition">
+                                Añadir
+                            </button>
+                            <button onclick="orderProduct(${product.id})" class="text-[10px] font-bold text-zs-blue hover:text-blue-400 active:scale-95 transition">
                             Pedir
-                        </button>
+                            </button>
+                        </div>
                     </div>
                 </article>
             `;
@@ -775,6 +795,28 @@
             showToast('Abriendo WhatsApp');
         }
 
+        function openProductImage(productId) {
+            const product = products.find(item => item.id === productId);
+            if (!product) return;
+
+            const modal = document.getElementById('product-image-modal');
+            const image = document.getElementById('product-image-large');
+            image.src = product.image;
+            image.alt = product.name;
+            document.getElementById('product-image-title').textContent = product.name;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            modal.querySelector('button').focus();
+        }
+
+        function closeProductImage() {
+            const modal = document.getElementById('product-image-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
         function switchTab(tab) {
             state.activeTab = tab;
             ['inicio', 'buscar', 'compras', 'perfil'].forEach(t => {
@@ -858,6 +900,9 @@
             }
             if (event.key === 'Escape' && !document.getElementById('info-modal').classList.contains('hidden')) {
                 closeModal();
+            }
+            if (event.key === 'Escape' && !document.getElementById('product-image-modal').classList.contains('hidden')) {
+                closeProductImage();
             }
         });
 
