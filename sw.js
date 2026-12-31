@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'zona-speed-v10';
+const CACHE_VERSION = 'zona-speed-v11';
 const APP_CACHE = `${CACHE_VERSION}-app`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 const EXTERNAL_CACHE = `${CACHE_VERSION}-external`;
@@ -8,6 +8,7 @@ const APP_FILES = [
   './manifest.json',
   './assets/logo.png',
   './assets/logo-header.png',
+  './assets/splash-runner.png',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/velocidad/velocidad-01.png',

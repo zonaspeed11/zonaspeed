@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Zona Speed - Spikes de Atletismo</title>
+    <title>Zonaspeedmcy</title>
     <!-- Meta tags para PWA -->
     <meta name="theme-color" content="#0a0a0c">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Zona Speed">
+    <meta name="apple-mobile-web-app-title" content="Zonaspeedmcy">
     <link rel="manifest" href="./manifest.json">
     <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
     <link rel="icon" type="image/png" href="assets/logo-header.png">
@@ -87,9 +87,116 @@
         #drawer.drawer-open {
             transform: translateX(0);
         }
+        body[data-splash-pending="true"] #app {
+            visibility: hidden;
+        }
+        #splash-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: #050507;
+            opacity: 1;
+            transition: opacity 650ms ease;
+        }
+        #splash-screen.is-exiting {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .splash-content {
+            width: min(88vw, 390px);
+            text-align: center;
+        }
+        .splash-stage {
+            position: relative;
+            width: 100%;
+            isolation: isolate;
+        }
+        .splash-mark-reveal {
+            display: block;
+            width: 100%;
+            height: auto;
+            clip-path: inset(0 100% 0 0);
+        }
+        .splash-name-wrap {
+            position: relative;
+            display: inline-block;
+            margin-top: 14px;
+            color: transparent;
+            font-size: clamp(22px, 7vw, 30px);
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            line-height: 1.1;
+        }
+        .splash-name-reveal {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            color: #e62020;
+            clip-path: inset(0 100% 0 0);
+            white-space: nowrap;
+        }
+        #splash-runner {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 37.92%;
+            height: auto;
+            max-width: none;
+            pointer-events: none;
+            will-change: left;
+        }
+        .splash-progress {
+            width: min(68vw, 260px);
+            margin: 34px auto 0;
+        }
+        .splash-progress-track {
+            height: 3px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: #262630;
+        }
+        #splash-progress-fill {
+            width: 0;
+            height: 100%;
+            border-radius: inherit;
+            background: #e62020;
+        }
+        #splash-percent {
+            display: block;
+            margin-top: 10px;
+            color: #a1a1aa;
+            font-size: 12px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #splash-screen {
+                transition-duration: 200ms;
+            }
+        }
     </style>
 </head>
-<body class="flex justify-center min-h-screen bg-[#050507]">
+<body class="flex justify-center min-h-screen bg-[#050507]" data-splash-pending="true">
+    <div id="splash-screen" aria-label="Zonaspeedmcy" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="splash-content">
+            <div id="splash-stage" class="splash-stage">
+                <img id="splash-mark" class="splash-mark-reveal" src="assets/logo-header.png" alt="" fetchpriority="high">
+                <img id="splash-runner" src="assets/splash-runner.png" alt="" fetchpriority="high">
+            </div>
+            <div class="splash-name-wrap">
+                <span aria-hidden="true">Zonaspeedmcy</span>
+                <span id="splash-name-reveal" class="splash-name-reveal" aria-hidden="true">Zonaspeedmcy</span>
+            </div>
+            <div class="splash-progress" aria-hidden="true">
+                <div class="splash-progress-track"><div id="splash-progress-fill"></div></div>
+                <span id="splash-percent">0%</span>
+            </div>
+        </div>
+    </div>
 
     <!-- Contenedor principal tipo móvil (pantalla completa en celular, marco centrado en escritorio) -->
     <div id="app" class="relative w-full max-w-[430px] min-h-screen bg-zs-bg text-white flex flex-col shadow-2xl border-x border-zs-border/40 pb-24">
@@ -393,6 +500,63 @@
 
     <!-- Lógica de la Aplicación -->
     <script>
+        (function startSplashScreen() {
+            const splash = document.getElementById('splash-screen');
+            const stage = document.getElementById('splash-stage');
+            const mark = document.getElementById('splash-mark');
+            const runner = document.getElementById('splash-runner');
+            const nameReveal = document.getElementById('splash-name-reveal');
+            const progressFill = document.getElementById('splash-progress-fill');
+            const percentLabel = document.getElementById('splash-percent');
+            const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1100 : 2800;
+            const setReveal = reveal => {
+                const clip = `inset(0 ${100 - reveal}% 0 0)`;
+                mark.style.clipPath = clip;
+                nameReveal.style.clipPath = clip;
+            };
+
+            function animateSplash() {
+                let startTime;
+                function frame(timestamp) {
+                    if (startTime === undefined) startTime = timestamp;
+                    const elapsed = Math.min((timestamp - startTime) / duration, 1);
+                    const progress = elapsed * elapsed * (3 - 2 * elapsed);
+                    const stageWidth = stage.clientWidth;
+                    const runnerWidth = stageWidth * (397 / 1047);
+                    const runnerLeft = progress * (stageWidth + runnerWidth) - runnerWidth;
+                    const reveal = stageWidth
+                        ? Math.max(0, Math.min(stageWidth, runnerLeft)) / stageWidth * 100
+                        : progress * 100;
+                    const percentage = Math.round(progress * 100);
+
+                    runner.style.left = `${runnerLeft}px`;
+                    setReveal(reveal);
+                    progressFill.style.width = `${percentage}%`;
+                    percentLabel.textContent = `${percentage}%`;
+                    splash.setAttribute('aria-valuenow', String(percentage));
+
+                    if (elapsed < 1) {
+                        window.requestAnimationFrame(frame);
+                        return;
+                    }
+
+                    window.setTimeout(() => {
+                        splash.classList.add('is-exiting');
+                        document.body.removeAttribute('data-splash-pending');
+                        window.setTimeout(() => {
+                            splash.remove();
+                        }, 650);
+                    }, 120);
+                }
+                window.requestAnimationFrame(frame);
+            }
+
+            Promise.all([mark.decode(), runner.decode()]).then(animateSplash, error => {
+                console.error('No se pudieron cargar los recursos del splash de Zonaspeedmcy.', error);
+                animateSplash();
+            });
+        })();
+
         // Los nombres y rutas siguen la organización de las imágenes en assets/.
         const categoryDefinitions = [
             {
@@ -991,7 +1155,7 @@
         }
 
         // Inicialización
-        window.addEventListener('load', function () {
+        document.addEventListener('DOMContentLoaded', function () {
             updateInstallButtons();
             renderCategories();
             renderCatalog();
