@@ -100,6 +100,13 @@
             <span id="toast-msg">Producto añadido</span>
         </div>
 
+        <div id="image-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/90 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-label="Imagen ampliada" onclick="closeImageModal()">
+            <button id="image-modal-close" type="button" onclick="closeImageModal()" aria-label="Cerrar imagen" class="absolute top-4 right-4 z-10 p-2 rounded-full bg-zs-card/90 text-white hover:bg-zs-card">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+            <img id="image-modal-preview" src="" alt="" class="max-w-full max-h-[85vh] object-contain rounded-xl" onclick="event.stopPropagation()">
+        </div>
+
         <!-- Menú lateral (Drawer) -->
         <div id="drawer-overlay" class="fixed inset-0 bg-black/70 z-40 hidden backdrop-blur-sm" onclick="toggleDrawer()" aria-hidden="true"></div>
         <aside id="drawer" class="fixed top-0 left-1/2 -translate-x-[calc(50%+100%)] sm:-translate-x-[215px] w-72 max-w-[80vw] h-full bg-zs-surface border-r border-zs-border z-50 p-6 flex flex-col justify-between transition-transform duration-300 hidden">
@@ -391,7 +398,7 @@
             {
                 name: 'Velocidad',
                 folder: 'velocidad',
-                count: 22,
+                count: 32,
                 names: {
                     1: 'Maxfly 2 Amarillas',
                     2: 'ASICS METASPEED SP Tokyo', 
@@ -429,8 +436,8 @@
             },
                         
             
-            { name: 'Fondo', folder: 'fondo', count: 12 },
-            { name: 'Lanzamiento', folder: 'lanzamiento', count: 19 },
+            { name: 'Fondo', folder: 'fondo', count: 16 },
+            { name: 'Lanzamiento', folder: 'lanzamiento', count: 20 },
             { name: 'Jabalinas', folder: 'jabalinas', count: 4, productName: 'Jabalinas' },
             { name: 'Cronómetros', folder: 'cronometros', count: 4, productName: 'Cronómetros' },
             { name: 'Balas', folder: 'balas', count: 4, productName: 'Balas' }
@@ -543,9 +550,9 @@
             return `
                 <article class="bg-zs-card border border-zs-border rounded-2xl p-3 flex flex-col justify-between hover:border-zs-blue/50 transition">
                     <div>
-                        <div class="relative bg-zs-surface rounded-xl p-2 mb-2.5 flex items-center justify-center">
+                        <button type="button" onclick="openImageModal(${product.id})" aria-label="Ampliar imagen de ${product.name}" class="relative w-full bg-zs-surface rounded-xl p-2 mb-2.5 flex items-center justify-center cursor-zoom-in">
                             <img src="${product.image}" alt="${product.name}" class="w-full h-32 object-contain rounded-lg bg-white" loading="lazy" decoding="async">
-                        </div>
+                        </button>
                         <div class="flex items-start justify-between gap-1">
                             <h3 class="text-xs font-bold text-white leading-snug line-clamp-1">${product.name}</h3>
                             <button onclick="toggleFavorite(${product.id})" aria-label="Favorito" class="shrink-0 text-sm transition active:scale-125 ${isFav ? 'text-zs-red' : 'text-gray-500 hover:text-gray-300'}">
@@ -554,10 +561,12 @@
                         </div>
                         <p class="text-[11px] text-gray-400 mt-0.5">${product.subtitle}</p>
                     </div>
-                    <div class="flex items-center justify-between mt-3 pt-2 border-t border-zs-border/60">
-                        <span class="text-[11px] font-medium text-gray-400">Disponible</span>
-                        <button onclick="orderProduct(${product.id})" class="text-[11px] font-bold text-zs-blue hover:text-blue-400 active:scale-95 transition">
-                            Pedir
+                    <div class="flex flex-col gap-2 mt-3 pt-2 border-t border-zs-border/60">
+                        <button type="button" onclick="addToCart(${product.id})" class="w-full py-2 rounded-lg bg-zs-blue hover:bg-blue-600 text-[11px] font-bold text-white active:scale-[0.98] transition">
+                            Añadir al carrito
+                        </button>
+                        <button type="button" onclick="orderProduct(${product.id})" class="text-[10px] font-semibold text-gray-400 hover:text-white transition">
+                            Consultar por WhatsApp
                         </button>
                     </div>
                 </article>
@@ -630,9 +639,9 @@
                 const product = products.find(p => p.id === item.productId);
                 return `
                     <div class="cart-item flex items-center gap-3 p-3 rounded-2xl bg-zs-card border border-zs-border">
-                        <div class="w-20 h-16 bg-zs-surface rounded-xl flex items-center justify-center p-1 shrink-0">
-                            <img src="${product.image}" alt="" class="w-full h-full object-contain rounded-lg bg-white" loading="lazy" decoding="async">
-                        </div>
+                        <button type="button" onclick="openImageModal(${product.id})" aria-label="Ampliar imagen de ${product.name}" class="w-20 h-16 bg-zs-surface rounded-xl flex items-center justify-center p-1 shrink-0 cursor-zoom-in">
+                            <img src="${product.image}" alt="${product.name}" class="w-full h-full object-contain rounded-lg bg-white" loading="lazy" decoding="async">
+                        </button>
                         <div class="flex-1 min-w-0">
                             <h3 class="text-xs font-bold text-white truncate">${product.name}</h3>
                             <p class="text-[11px] text-gray-400">${product.category}</p>
@@ -775,6 +784,35 @@
             showToast('Abriendo WhatsApp');
         }
 
+        let imageModalTrigger = null;
+        let imageModalPreviousOverflow = '';
+
+        function openImageModal(productId) {
+            const product = products.find(item => item.id === productId);
+            if (!product) return;
+            const modal = document.getElementById('image-modal');
+            const preview = document.getElementById('image-modal-preview');
+            preview.src = product.image;
+            preview.alt = product.name;
+            imageModalTrigger = document.activeElement;
+            imageModalPreviousOverflow = document.body.style.overflow;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            document.getElementById('image-modal-close').focus();
+        }
+
+        function closeImageModal() {
+            const modal = document.getElementById('image-modal');
+            if (modal.classList.contains('hidden')) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = imageModalPreviousOverflow;
+            if (imageModalTrigger && typeof imageModalTrigger.focus === 'function') imageModalTrigger.focus();
+            imageModalTrigger = null;
+            imageModalPreviousOverflow = '';
+        }
+
         function switchTab(tab) {
             state.activeTab = tab;
             ['inicio', 'buscar', 'compras', 'perfil'].forEach(t => {
@@ -859,6 +897,7 @@
             if (event.key === 'Escape' && !document.getElementById('info-modal').classList.contains('hidden')) {
                 closeModal();
             }
+            if (event.key === 'Escape') closeImageModal();
         });
 
         function openFavoritesModal() {
